@@ -179,7 +179,7 @@ impl fmt::Debug for ReceivedStream {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use xcore::mechanism;
+    use identify::mechanism;
 
     #[test]
     fn the_default_policy_never_compares_the_two_layers() {
