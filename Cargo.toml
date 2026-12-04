@@ -3,7 +3,7 @@ name = "xmip-core-receive"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/IlleNilsson/xmip-core-receive"
+repository = "https://github.com/xmip-io/xmip-core-receive"
 description = "Xmip Receive Ports, a Receive Location's identity policy, and what arrives at a Receive Location before any gate."
 
 [dependencies]
