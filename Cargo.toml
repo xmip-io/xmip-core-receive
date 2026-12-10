@@ -12,3 +12,4 @@ context = { workspace = true }
 identify = { workspace = true }
 
 [lints]
+workspace = true
