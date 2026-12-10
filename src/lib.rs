@@ -155,7 +155,8 @@ impl ReceivedStream {
         if self.headers.is_empty() {
             return Cow::Borrowed(&self.transport_properties);
         }
-        let mut observed = self.transport_properties.clone();
+        let mut observed = Vec::with_capacity(self.transport_properties.len() + self.headers.len());
+        observed.extend_from_slice(&self.transport_properties);
         observed.extend(self.headers.iter().filter_map(|(name, value)| match value {
             ScalarValue::Text(text) => Some((name.clone(), text.clone())),
             _ => None,
