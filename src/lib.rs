@@ -20,7 +20,7 @@ use std::io::Read;
 use context::property;
 use context::{Alignment, Minimum, OnMisalignment};
 use identify::Presented;
-use xcore::{Arriving, ArtifactId, ScalarValue};
+use xcore::{Arriving, ArtifactId, ScalarValue, Word};
 
 /// What a Receive Location does when the two identity layers disagree, and
 /// the weakest verdict it takes on each.
@@ -80,7 +80,7 @@ pub struct ReceivedStream {
     /// `<protocol>.header.<name>`, built by `context::property::header` —
     /// in the order they came. The runtime writes them into the Message
     /// Context at arrival (ADR-0046, amendment 2026-09-25, later).
-    pub headers: Vec<(String, ScalarValue)>,
+    pub headers: Vec<(Word, ScalarValue)>,
 }
 
 impl ReceivedStream {
@@ -132,17 +132,16 @@ impl ReceivedStream {
     #[must_use]
     pub fn with_header(mut self, protocol: &str, name: &str, value: ScalarValue) -> Self {
         let key = property::header(protocol, name);
-        let Some((_, kept)) = self.headers.iter_mut().find(|(kept, _)| *kept == key) else {
-            self.headers.push((key, value));
+        let Some((_, kept)) = self.headers.iter_mut().find(|(kept, _)| **kept == *key) else {
+            self.headers.push((key.into(), value));
             return self;
         };
-        match (kept, value) {
+        *kept = match (&*kept, value) {
             (ScalarValue::Text(kept), ScalarValue::Text(more)) => {
-                kept.push_str(", ");
-                kept.push_str(&more);
+                ScalarValue::Text([kept, ", ", &more].concat().into())
             }
-            (kept, value) => *kept = value,
-        }
+            (_, value) => value,
+        };
         self
     }
 
@@ -158,7 +157,7 @@ impl ReceivedStream {
         let mut observed = Vec::with_capacity(self.transport_properties.len() + self.headers.len());
         observed.extend_from_slice(&self.transport_properties);
         observed.extend(self.headers.iter().filter_map(|(name, value)| match value {
-            ScalarValue::Text(text) => Some((name.clone(), text.clone())),
+            ScalarValue::Text(text) => Some((name.to_string(), text.to_string())),
             _ => None,
         }));
         Cow::Owned(observed)
@@ -219,7 +218,7 @@ mod tests {
 
     #[test]
     fn a_header_travels_under_its_protocol_folded_where_the_protocol_folds() {
-        let text = |value: &str| ScalarValue::Text(value.to_string());
+        let text = |value: &str| ScalarValue::Text(value.to_string().into());
         let received = ReceivedStream::new(&b"{}"[..], "http://127.0.0.1:1/in")
             .with_header("http", "Accept", text("text/xml"))
             .with_header("http", "accept", text("application/json"))
@@ -231,15 +230,12 @@ mod tests {
             received.headers,
             [
                 (
-                    "http.header.accept".to_string(),
+                    "http.header.accept".into(),
                     text("text/xml, application/json")
                 ),
-                ("kafka.header.Trace-Id".to_string(), text("a1")),
-                ("kafka.header.trace-id".to_string(), text("b2")),
-                (
-                    "kafka.header.raw".to_string(),
-                    ScalarValue::Binary(vec![0xff])
-                ),
+                ("kafka.header.Trace-Id".into(), text("a1")),
+                ("kafka.header.trace-id".into(), text("b2")),
+                ("kafka.header.raw".into(), ScalarValue::Binary(vec![0xff])),
             ]
         );
         let observed = received.observed();
