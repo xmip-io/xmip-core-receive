@@ -11,5 +11,9 @@ xcore = { workspace = true }
 context = { workspace = true }
 identify = { workspace = true }
 
+[dev-dependencies]
+# The media types' and header fields' names, each written once; for the tests only.
+codec = { workspace = true }
+
 [lints]
 workspace = true

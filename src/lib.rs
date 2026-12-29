@@ -78,8 +78,8 @@ pub struct ReceivedStream {
     /// The headers its protocol delivered beside the body, each under the
     /// name it travels by on the arrival and in the Message Context alike —
     /// `<protocol>.header.<name>`, built by `context::property::header` —
-    /// in the order they came. The runtime writes them into the Message
-    /// Context at arrival (ADR-0046, amendment 2026-09-25, later).
+    /// in the order they came. The runtime propagates them to the Xmip
+    /// Stream, but for a secret (ADR-0003, amendment 2026-12-29).
     pub headers: Vec<(Word, ScalarValue)>,
 }
 
@@ -220,8 +220,8 @@ mod tests {
     fn a_header_travels_under_its_protocol_folded_where_the_protocol_folds() {
         let text = |value: &str| ScalarValue::Text(value.to_string().into());
         let received = ReceivedStream::new(&b"{}"[..], "http://127.0.0.1:1/in")
-            .with_header("http", "Accept", text("text/xml"))
-            .with_header("http", "accept", text("application/json"))
+            .with_header("http", codec::header::ACCEPT, text(codec::mime::TEXT_XML))
+            .with_header("http", "accept", text(codec::mime::JSON))
             .with_header("kafka", "Trace-Id", text("a1"))
             .with_header("kafka", "trace-id", text("b2"))
             .with_header("kafka", "raw", ScalarValue::Binary(vec![0xff]));
