@@ -19,7 +19,7 @@ use std::io::Read;
 
 use context::property;
 use context::{Alignment, Minimum, OnMisalignment};
-use identify::Presented;
+use identity::identify::Presented;
 use xcore::{Arriving, ArtifactId, ScalarValue, Word};
 
 /// What a Receive Location does when the two identity layers disagree, and
@@ -179,7 +179,7 @@ impl fmt::Debug for ReceivedStream {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use identify::mechanism;
+    use identity::identify::mechanism;
 
     #[test]
     fn the_default_policy_never_compares_the_two_layers() {

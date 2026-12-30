@@ -9,7 +9,7 @@ description = "Xmip Receive Ports, a Receive Location's identity policy, and wha
 [dependencies]
 xcore = { workspace = true }
 context = { workspace = true }
-identify = { workspace = true }
+identity = { workspace = true }
 
 [dev-dependencies]
 # The media types' and header fields' names, each written once; for the tests only.
