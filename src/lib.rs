@@ -13,13 +13,12 @@
 //! transport — its body still to be read — with how it got there, what the
 //! transport observed and the headers its protocol delivered.
 
-use std::borrow::Cow;
 use std::fmt;
 use std::io::Read;
 
 use context::property;
 use context::{Alignment, Minimum, OnMisalignment};
-use identity::identify::Presented;
+use identity::identify::{Presented, StreamArrival};
 use xcore::{Arriving, ArtifactId, ScalarValue, Word};
 
 /// What a Receive Location does when the two identity layers disagree, and
@@ -145,22 +144,14 @@ impl ReceivedStream {
         self
     }
 
-    /// What the transport identifiers read off the arrival: what the
-    /// transport observed, then every header whose value is text, under the
-    /// name it travels by — `http.header.authorization` among them. Borrowed
-    /// where no header was handed.
+    /// The arrival as the transport identifiers read it: what the transport
+    /// observed, then every header whose value is text, under the name it
+    /// travels by — `http.header.authorization` among them — where they lie,
+    /// none copied.
     #[must_use]
-    pub fn observed(&self) -> Cow<'_, [(String, String)]> {
-        if self.headers.is_empty() {
-            return Cow::Borrowed(&self.transport_properties);
-        }
-        let mut observed = Vec::with_capacity(self.transport_properties.len() + self.headers.len());
-        observed.extend_from_slice(&self.transport_properties);
-        observed.extend(self.headers.iter().filter_map(|(name, value)| match value {
-            ScalarValue::Text(text) => Some((name.to_string(), text.to_string())),
-            _ => None,
-        }));
-        Cow::Owned(observed)
+    pub fn arrival(&self) -> StreamArrival<'_> {
+        StreamArrival::new(self.arriving, &self.source_uri, &self.transport_properties)
+            .with_headers(&self.headers)
     }
 }
 
@@ -238,8 +229,16 @@ mod tests {
                 ("kafka.header.raw".into(), ScalarValue::Binary(vec![0xff])),
             ]
         );
-        let observed = received.observed();
-        assert_eq!(observed.len(), 3, "bytes are not text to identify by");
-        assert_eq!(observed[0].0, "http.header.accept");
+        let arrival = received.arrival();
+        let read: Vec<_> = arrival.properties().map(|(name, _)| name).collect();
+        assert_eq!(
+            read,
+            [
+                "http.header.accept",
+                "kafka.header.Trace-Id",
+                "kafka.header.trace-id"
+            ],
+            "bytes are not text to identify by"
+        );
     }
 }
